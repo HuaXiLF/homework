@@ -53,7 +53,7 @@ knitr::opts_chunk$set(message=FALSE, warning = FALSE)
 ```
 
 ```{r read-data, include = FALSE}
-exoplanet <- read_csv("exoplanet.csv")
+exoplanet <- read_csv("./data/exoplanet.csv")
 ```
 
 ```{r cleaning-data, echo = FALSE}
@@ -63,6 +63,10 @@ exoplanet <- exoplanet |>
   select(pl_name, discoverymethod, disc_year, disc_locale, disc_pubdate, disc_facility, disc_telescope, pl_orbper, pl_orbsmax, pl_rade, pl_masse) |> 
   distinct() |> 
   drop_na()
+```
+
+```{r}
+library(ggsci)
 ```
 
 <br>
@@ -366,7 +370,7 @@ theme(axis.text.x = element_text(angle = 45, size = 7)) 的作用是将 x 轴刻
 
 <br>
 
-### 8. 不同星级的连锁酒店、独立酒店的房间数目分别是如何分布的？请使用revenue_2015数据集，分别画出直方图、密度图、直方图+密度图、箱线图，以及箱线图来回答这一问题直方图+密度图，并比较各自这些方法的优缺点。
+### 8. 不同星级的连锁酒店、独立酒店的房间数目分别是如何分布的？请使用revenue_2015数据集，分别画出直方图、密度图、直方图+密度图、箱线图，并比较各自这些方法的优缺点。
 
 - 请让每一个子图都能根据数据范围自动调整坐标刻度。
 - 自定义颜色、透明度和核函数。
@@ -390,6 +394,36 @@ theme(axis.text.x = element_text(angle = 45, size = 7)) 的作用是将 x 轴刻
 - 自定义主题。
 - 自定义图形长宽比使之更加美观。
 
-```{r problem 9}
+```{r problem 9, fig.width=10, fig.height=6}
+grade_status <- c(
+  "1" = "1-Star Hotel",
+  "2" = "2-Star Hotel",
+  "3~5" = "3~5-Star Hotel"
+)
+library(ggsci)
+
+revenue_year <- read_csv("./data/revenue_year.csv")
+
+ggplot(revenue_year, aes(x = year, y = revpar_year, color = is_chain,  shape = is_chain)) +
+  geom_point(alpha = 0.7) +                                # 散点，区分连锁/独立
+  geom_smooth(method = "lm", se = FALSE) +                 # 拟合直线（线性回归）
+  facet_wrap(~ hotel_grade, 
+             ncol = 1, 
+             scales = "free",
+             labeller = labeller(hotel_grade = grade_status),# 按星级分面
+             strip.position = "bottom"                 # 把分面标签移到底部
+             ) + 
+  labs(
+    x = "Year",
+    y = "RevPar",
+    color = NULL,
+    title = "RevPar Trends of Chain vs Independent Hotels by Grade"
+  ) +
+  scale_color_npg() +          # Nature Publishing Group配色
+  theme_bw(base_size = 12) +
+  theme(
+    legend.position = "bottom",                # 图例显示在底部
+    aspect.ratio = 0.3
+    )
 
 ```
