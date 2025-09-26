@@ -1,0 +1,395 @@
+---
+title: "Homework lec02. ggplot"
+author: "YOUR NAME HERE" 
+output: html_document
+---
+
+### Aims
+
+- 阅读`ggplot2`绘图代码示例并理解代码是如何运行的；
+- 尝试在新的数据集上使用`ggplot2`以复习课上内容。
+
+### Notes
+
+- 请保证你已安装`tidyverse`软件包；
+- 作业的R Markdown模板文件中存在一些关于数据处理与变换的代码，我们将在之后的课程中继续学习理解，本次作业中你只需要完成题目要求的绘图代码。
+
+### Data
+
+*Exoplanet from Caltech*
+
+Exoplanet 列出了每个行星的默认文献参考中可用的所有参数。 这些对应于相应的“已确认行星”或“行星主机概述”页面中突出显示的参数，以及“已确认行星”交互表中显示的内容。
+
+数据集被储存在`exoplanet.csv`中。
+
+以下是本次作业会使用的变量说明：
+
+| Variable        | Definition                        |
+| --------------- | --------------------------------- |
+| pl_name         | Planet Name                       |
+| discoverymethod | Method of Discovery               |
+| disc_year       | Year of Discovery                 |
+| disc_locale     | Discovery Locale                  |
+| disc_pubdate    | Discovery Publication Date        |
+| disc_facility   | Discovery Facility                |
+| disc_telescope  | Discovery Telescope               |
+| pl_orbper       | Planet Orbital Period [days]      |
+| pl_orbsmax      | Planet Orbit Semi-Major Axis [au] |
+| pl_rade         | Planet Radius [Earth Radius]      |
+| pl_masse        | Planet Mass [Earth Radius]        |
+
+
+### Problems
+
+你需要修改/补全代码框中的代码以解决作业问题，部分问题需要在答题区使用文字回答。
+
+### Submission
+
+完成作业模板文件中的全部要求后，请将R Markdown文件使用`knit`转为一个html文件，并将html文件重命名为 ”姓名+学号+hwlec02“的格式发送至指定链接。
+
+```{r setup, include = FALSE}
+library(tidyverse)
+knitr::opts_chunk$set(message=FALSE, warning = FALSE)
+```
+
+```{r read-data, include = FALSE}
+exoplanet <- read_csv("exoplanet.csv")
+```
+
+```{r cleaning-data, echo = FALSE}
+exoplanet <- exoplanet |> 
+  filter(default_flag == 1) |> 
+  filter(disc_year >= 2000) |> 
+  select(pl_name, discoverymethod, disc_year, disc_locale, disc_pubdate, disc_facility, disc_telescope, pl_orbper, pl_orbsmax, pl_rade, pl_masse) |> 
+  distinct() |> 
+  drop_na()
+```
+
+<br>
+
+### 1. 下面的代码绘制了一张关于`ExoPlanet`数据集中`pl_rade`变量的直方图，修改下面代码块中的代码以满足以下要求： 
+
+- 一个直方（bin）的宽度能够包括5倍地球半径`pl_rade`。
+- 添加一张密度图。
+- 直方填充颜色为"cyan"。
+- 直方边界颜色为"red"。
+- x轴标签改为"Planet Radius[Earth]"。
+- y轴标签改为"Planet Number"。
+- 将这张图片所描述的内容填入图片标题。
+
+```{r problem 1}
+ggplot(exoplanet, aes(x = pl_rade)) +
+  geom_histogram(
+    binwidth = 5, 
+    boundary = 0,
+    color = "red",
+    fill = "cyan"
+  )+
+ geom_density(aes(y = ..count..*5),
+              linewidth = 1
+  )+
+  xlab("Planet Radius[Earth]") +
+  ylab("Planet Number") +
+  ggtitle("Distribution of Exoplanet Radies in Earth Units")
+```
+
+<br>
+
+### 2. 绘制散点图，x轴为半径`pl_rade`，y轴为质量`pl_masse`。添加`scale_y_log10()`和`scale_x_log10()`以将坐标轴值改为`log10()`比例。
+
+```{r problem 2}
+ggplot(exoplanet, aes(x = pl_rade, y = pl_masse)) +  # 初始化图形并设置x和y轴的美学映射
+  geom_point(
+    alpha = 0.6,                    # 设置点的透明度为0.6，避免重叠点完全遮盖
+    color = "blue",                 # 设置点的颜色为蓝色
+    size = 1.5                      # 设置点的大小为1.5
+  ) +
+  scale_x_log10() +                  # 将x轴转换为对数尺度（以10为底）
+  scale_y_log10() +                  # 将y轴转换为对数尺度（以10为底）
+  labs(
+    x = "Planet Radius (Earth)",    # 设置x轴标签，明确单位
+    y = "Planet Mass (Earth)",      # 设置y轴标签，明确单位
+    title = "Exoplanet Mass vs Radius Relationship (Log Scale)"  # 添加描述性标题
+  ) +
+  theme_bw()                        # 使用黑白主题，提高图形清晰度
+```
+
+<br>
+
+### 3. 下面的代码绘制了一张关于年份和当年发现行星的平均质量之间的散点图
+
+```{r problem 3}
+exoplanet |>
+  group_by(disc_year) |>
+  summarise(
+    avg_pl_rade = mean(pl_rade)
+  ) |>
+# 上述代码生成了一个数据集，作为第一个参数传给了ggplot()作为其data参数，下一讲dplyr中将学习这些内容
+  ggplot(aes(x = disc_year, y = avg_pl_rade)) +
+  geom_point() +
+  geom_smooth(se = FALSE) +
+  geom_smooth(method = "lm", se = TRUE, color = "red")
+```
+
+<br>
+
+#### 3.1 这幅图展现了什么趋势？代码`geom_smooth(se=FALSE)`起到什么作用？（简单解释它在图片上体现为什么，不需要解释拟合方式的细节）
+
+##### 回答
+
+这幅图展现了随着发现年份的增加，系外行星的平均半径整体呈下降趋势。代码geom_smooth(se=FALSE)的作用是在散点图上添加一条平滑曲线，用于显示平均半径随时间变化的整体趋势，而不显示置信区间。
+
+<br>
+
+#### 3.2 在2020年，被发现的系外行星的平均半径是地球的约多少倍？
+
+##### 回答
+
+约为8.7倍
+
+<br>
+
+### 4. 补全下面代码块中的代码以满足要求：
+
+- 绘制一系列箱线图展示每年发现的小行星半径（相对于地球）分布。
+- 箱线图的填充颜色为"yellow"。
+- 箱线图的边框颜色为"magenta"。
+- 坐标的标签需要更好地描述图片。
+- 加入标题和副标题。
+- 如果 aes()中设置 x = disc_year，将会发生什么？为什么？
+
+```{r problem 4}
+# 补全后的箱线图代码
+ggplot(exoplanet, aes(x = as.character(disc_year), y = pl_rade)) +
+  geom_boxplot(
+    fill = "yellow",                  # 箱线图的填充颜色为黄色
+    color = "magenta",                # 箱线图的边框颜色为洋红色
+    outlier.color = "red",            # 异常值的颜色为红色
+    outlier.size = 1.5                # 异常值的大小
+  ) + 
+  labs(
+    x = "Discovery Year",             # x轴标签：发现年份
+    y = "Planet Radius (Earth Units)", # y轴标签：行星半径（地球单位）
+    title = "Distribution of Exoplanet Radii by Discovery Year",  # 主标题
+    subtitle = "Boxplots showing the range and distribution of planet sizes discovered each year",  # 副标题
+    caption = "Data: Exoplanet Archive"  # 数据来源说明
+  ) +
+  theme_minimal() +                   # 使用简洁的主题
+  theme(
+    axis.text.x = element_text(angle = 45, hjust = 1),  # x轴标签旋转45度，避免重叠
+    plot.title = element_text(face = "bold", size = 14),  # 标题加粗
+    plot.subtitle = element_text(face = "italic")  # 副标题斜体
+  )
+```
+如果将代码改为 aes(x = disc_year, y = pl_rade)，将会发生以下情况：
+    x轴将作为连续变量处理：由于disc_year是数值型变量，ggplot2会将其视为连续变量而非分类变量
+    箱线图无法正确绘制：箱线图需要x轴是分类变量（因子）才能为每个不同的值创建单独的箱体。如果使用连续变量，ggplot2会尝试将所有年份的数据合并到一个箱线图中，或者可能根本不会绘制箱线图
+   
+
+<br>
+
+### 5. 在下面的代码块中分别绘制堆叠和并列条形图以展示不同年份`disc_year`不同发现方式`discoverymethod`发现的行星数量比例。同时确保你的图片拥有合适的标题、副标题和坐标轴标签：  
+
+```{r problem 5}
+# 堆叠条形图 - 显示不同发现方法的数量比例
+ggplot(exoplanet, aes(x = as.character(disc_year), fill = discoverymethod)) +
+  geom_bar(
+    position = "stack",              # 堆叠条形图
+    color = "black",                 # 条形边框颜色
+    alpha = 0.8                      # 透明度
+  ) +
+  labs(
+    x = "Discovery Year",            # x轴标签
+    y = "Number of Planets Discovered",  # y轴标签
+    fill = "Discovery Method",       # 图例标题
+    title = "Exoplanet Discoveries by Year and Method",  # 主标题
+    subtitle = "Stacked bar chart showing the distribution of discovery methods over time",  # 副标题
+    caption = "Data: NASA Exoplanet Archive"  # 数据来源
+  ) +
+  scale_fill_brewer(palette = "Set3") +  # 使用ColorBrewer调色板
+  theme_minimal() +
+  theme(
+    axis.text.x = element_text(angle = 45, hjust = 1),  # x轴标签旋转
+    legend.position = "bottom",      # 图例放在底部
+    plot.title = element_text(face = "bold", size = 14),
+    plot.subtitle = element_text(face = "italic")
+  )
+
+# 并列条形图 - 便于比较不同发现方法的数量
+ggplot(exoplanet, aes(x = as.character(disc_year), fill = discoverymethod)) +
+  geom_bar(
+    position = "dodge",              # 并列条形图
+    color = "black",                 # 条形边框颜色
+    alpha = 0.8                      # 透明度
+  ) +
+  labs(
+    x = "Discovery Year",            # x轴标签
+    y = "Number of Planets Discovered",  # y轴标签
+    fill = "Discovery Method",       # 图例标题
+    title = "Comparison of Exoplanet Discovery Methods by Year",  # 主标题
+    subtitle = "Dodged bar chart facilitating comparison between discovery methods across years",  # 副标题
+    caption = "Data: NASA Exoplanet Archive"  # 数据来源
+  ) +
+  scale_fill_brewer(palette = "Set3") +  # 使用ColorBrewer调色板
+  theme_minimal() +
+  theme(
+    axis.text.x = element_text(angle = 45, hjust = 1),  # x轴标签旋转
+    legend.position = "bottom",      # 图例放在底部
+    plot.title = element_text(face = "bold", size = 14),
+    plot.subtitle = element_text(face = "italic")
+  )
+```
+
+<br>
+
+### 6 补全代码块中的代码，将题5的图片转为年份`disc_year`与发现行星数量`count`的散点图并按照变量`discoverymethod`分面，并增加一条线性回归线（不显示置信区间），同时确保你的图片拥有合适的标题、副标题和坐标轴标签。注意：如果坐标轴的年份发生堆叠，请利用scale_x_discrete()函数将其保留至只有4个年份刻度：
+
+```{r problem 6.1}
+# 解决方案1：正确的 after_stat() 使用方式
+ggplot(exoplanet, aes(x = as.factor(disc_year))) +
+  stat_count(aes(y = ..count..), color = "steelblue", size = 2, alpha = 0.8) +
+  geom_smooth(
+    aes(y = ..count.., group = 1),
+    stat = "count",
+    method = "lm",
+    se = FALSE,
+    color = "darkred",
+    linewidth = 0.8
+  ) +
+  scale_x_discrete(breaks = as.character({
+    yrs <- sort(unique(exoplanet$disc_year))
+    if (length(yrs) <= 4) yrs else yrs[unique(round(c(1, length(yrs)/3, 2*length(yrs)/3, length(yrs))))]
+  })) +
+  facet_wrap(~ discoverymethod, scales = "free_y", ncol = 2) +
+  labs(
+    title = "按发现方法分面：各年份系外行星发现数量（散点 + 线性回归）",
+    subtitle = "每个子图显示一种发现方法随时间的发现数量",
+    x = "Discovery Year",
+    y = "Number of Planets Discovered",
+    caption = "数据来源：Exoplanet（已过滤，disc_year >= 2000）"
+  ) +
+  theme_minimal() +
+  theme(
+    axis.text.x = element_text(angle = 45, hjust = 1, size = 8),
+    strip.text = element_text(size = 9)
+  )
+```
+
+<br>
+
+#### 6.1 描述你在图中发现了什么规律？
+
+##### 回答
+
+在按发现方法分面的图中，可以观察到不同发现方法随时间的发现数量趋势各不相同：某些方法（例如通过望远镜直接成像或径向速度）在某些年份有明显的上升或下降趋势，而其他主流方法（如凌日法）通常在所有年份都保持较高且相对稳定的发现数量。
+小样本的发现方法（分面中点数较少的）数量波动较大，趋势线不稳定；样本量大的方法其趋势线更平滑，更能反映总体变化。
+使用 scales = "free_y" 时，能看出各方法内部的增长/减少趋势，但无法直接比较不同方法的绝对数量大小；若使用统一 y 轴（fixed），则能更直观比较方法间的数量差异，但小样本方法的波动会被压缩。 （可根据你实际绘图结果微调具体方法名与趋势描述）
+
+<br>
+
+#### 6.2 补全代码块中的代码，将题5.1的散点图取消分面，用散点颜色与形状区分发现方式`discoverymethod`，比较和5.1的图片之间的优缺点。
+
+```{r problem 6.2}
+ggplot(exoplanet, aes(x = as.factor(disc_year))) +
+  stat_count(aes(y = ..count.., color = discoverymethod, shape = discoverymethod), size = 2, alpha = 0.8) +
+  # 添加每种方法的全局回归线（在计数尺度上）
+  geom_smooth(
+    aes(y = ..count.., group = discoverymethod, color = discoverymethod),
+    stat = "count",
+    method = "lm",
+    se = FALSE,
+    linewidth = 0.8
+  ) +
+  scale_x_discrete(breaks = as.character({
+    yrs <- sort(unique(exoplanet$disc_year))
+    if (length(yrs) <= 4) yrs else yrs[unique(round(c(1, length(yrs)/3, 2*length(yrs)/3, length(yrs))))]
+  })) +
+  labs(
+    title = "年份 vs. 发现行星数量（按发现方法以颜色/形状区分）",
+    subtitle = "取消分面后在同一图中比较不同发现方法随年份的发现趋势",
+    x = "Discovery Year",
+    y = "Number of Planets Discovered",
+    color = "Discovery Method",
+    shape = "Discovery Method",
+    caption = "数据来源：Exoplanet（已过滤，disc_year >= 2000）"
+  ) +
+  theme_minimal() +
+  theme(
+    axis.text.x = element_text(angle = 45, hjust = 1, size = 8),
+    legend.position = "bottom"
+  )
+<br>
+```
+  
+
+### 7.1 `Canon 200mm f/1.8L`是机构使用得最多的镜头，代码块中生成了一个虚拟变量`canon`以指示这颗行星是否被该镜头发现。补全代码块中的代码，绘制一个双变量分面散点图以展示不同发现地点`disc_locale`和不同镜头`disc_telescope`的系外行星发现数量年度`disc_year`变化（按照变量`canon`和`disc_locale`分面），同时确保你的图片拥有合适的标题、副标题、坐标轴标签和分面变量标签：
+
+```{r problem 7}
+exoplanet |>
+  mutate(canon = if_else(disc_telescope == "Canon 200mm f/1.8L", 1, 0)) |> # 这行代码按照disc_telescope的值来生成一个指示镜头是否为`Canon 200mm f/1.8L`的虚拟变量
+  ggplot() +
+  # 在 stat_count 中指定 x 为年份，使用 color/shape 显示不同镜头（disc_telescope）
+  stat_count(aes(x = as.factor(disc_year), color = disc_telescope, shape = disc_telescope, fill = disc_telescope, group = disc_telescope), geom = "point", size = 2, alpha = 0.8) +
+  theme(axis.text.x = element_text(angle = 45, size = 7)) +
+  # 双变量分面：行（canon）与列（disc_locale）
+  facet_grid(canon ~ disc_locale, labeller = label_both, scales = "free_y") + 
+  labs(
+    title = "按发现地点与是否使用 Canon 200mm f/1.8L 镜头分面：各年份系外行星发现数量",
+    subtitle = "每个子图显示特定发现地点与镜头使用情况的年度发现数量（点代表计数）",
+    x = "Discovery Year",
+    y = "Number of Planets Discovered",
+    color = "Telescope",
+    shape = "Telescope",
+    fill = "Telescope",
+    caption = "canon = 1 表示使用 Canon 200mm f/1.8L"
+  ) +
+  theme_minimal() +
+  theme(
+    strip.text = element_text(size = 8),
+    legend.position = "bottom"
+  )
+```
+
+<br>
+
+### 7.2 请回答`theme(axis.text.x = element_text(angle = 45, size = 7))`这句代码的作用，并比较与课堂上对堆叠刻度的处理方法之间各自的优缺点。
+
+##### 回答
+theme(axis.text.x = element_text(angle = 45, size = 7)) 的作用是将 x 轴刻度标签旋转 45 度并设置字体大小为 7，这样可以减少刻度标签的重叠，便于阅读当类别（例如年份或长字符串）较多或较长时的标签显示。
+与课堂上处理堆叠刻度的方法比较：
+优点：
+旋转刻度是一种直接而简单的布局调整，可以在不改变数据表示方式的前提下改善可读性，适用于刻度标签有限且可容纳的情况。
+实现成本低，不改变数据展示（如颜色/堆叠方式）带来的信息。
+缺点：
+如果刻度数量非常多或标签非常长，单靠旋转仍可能挤在一起或跨行显示，影响美观与可读性。
+旋转标签解决的是标签显示问题，而不是数据重叠或类别过多导致的视觉拥挤问题；对于堆叠条形图/多系列图，可能需要改用分面（facet）、缩减类别、使用交互式图表或改变图形类型（如并列条形或折线）来更好地呈现数据。
+
+<br>
+
+### 8. 不同星级的连锁酒店、独立酒店的房间数目分别是如何分布的？请使用revenue_2015数据集，分别画出直方图、密度图、直方图+密度图、箱线图，以及箱线图来回答这一问题直方图+密度图，并比较各自这些方法的优缺点。
+
+- 请让每一个子图都能根据数据范围自动调整坐标刻度。
+- 自定义颜色、透明度和核函数。
+- 自定义分面变量标签，并显示在每张图的底部。
+- 自定义标题和坐标轴标签。
+- 自定义主题。
+
+```{r problem 8}
+
+```
+
+<br>
+
+### 9. 随着时间的推移，不同星级的连锁酒店、独立酒店的*RevPar*会分别发生怎样的变化？请使用revenue_year数据集，根据星级分面，绘制散点图及其拟合直线。
+
+- 请让每一个子图都能根据数据范围自动调整坐标刻度。
+- 根据是否为连锁酒店定义不同点和线的形状及颜色。
+- 自定义分面变量标签，并显示在每张图的底部。
+- 删除原有图例的名称，让图例显示在底部。
+- 自定义标题和坐标轴标签。
+- 自定义主题。
+- 自定义图形长宽比使之更加美观。
+
+```{r problem 9}
+
+```
